@@ -33,6 +33,9 @@ class Settings:
     source_bg_color: str = '#E3F2FD'  # 原文背景颜色
     translated_bg_color: str = '#E8F5E9'  # 译文背景颜色
     
+    # 显示设置
+    show_source: bool = True  # 是否显示原文
+    
     # 字体设置
     font: str = "Arial"
     font_bold: bool = False
@@ -74,6 +77,7 @@ class Settings:
             "wake_key": self.wake_key,
             "source_bg_color": self.source_bg_color,
             "translated_bg_color": self.translated_bg_color,
+            "show_source": self.show_source,
             "font": self.font,
             "font_bold": self.font_bold,
             "translate_mode": translate_mode_value,
@@ -107,6 +111,7 @@ class Settings:
             wake_key=data.get("wake_key", "F2"),
             source_bg_color=data.get("source_bg_color", '#E3F2FD'),
             translated_bg_color=data.get("translated_bg_color", '#E8F5E9'),
+            show_source=data.get("show_source", True),
             font=data.get("font", "Arial"),
             font_bold=data.get("font_bold", False),
             translate_mode=TranslateMode.BAIDU,  # 固定为百度翻译

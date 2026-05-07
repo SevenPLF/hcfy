@@ -230,6 +230,9 @@ class WindowManager:
         font_family = self.settings_manager.get("font", "Arial") if hasattr(self, 'settings_manager') else "Arial"
         font_bold = self.settings_manager.get("font_bold", False) if hasattr(self, 'settings_manager') else False
         
+        # 获取是否显示原文设置
+        show_source = self.settings_manager.get("show_source", True) if hasattr(self, 'settings_manager') else True
+        
         # 创建新的翻译窗口
         from translation_window import TranslationWindow
         new_window = TranslationWindow(
@@ -240,7 +243,9 @@ class WindowManager:
             translated_bg_color=trans_bg,
             close_all_callback=self.hide_all_translations,
             font_family=font_family,
-            font_bold=font_bold
+            font_bold=font_bold,
+            show_source=show_source,
+            set_all_source_visible_callback=self.set_all_windows_source_visible
         )
         
         # 添加到窗口列表
@@ -490,6 +495,18 @@ class WindowManager:
             int: 翻译窗口数量
         """
         return len(self.translation_windows)
+    
+    def set_all_windows_source_visible(self, visible: bool):
+        """
+        设置所有翻译窗口的原文显示状态
+        
+        Args:
+            visible: 是否显示原文
+        """
+        for window in self.translation_windows:
+            if hasattr(window, '_source_visible') and window._source_visible != visible:
+                window._toggle_source_visibility()
+        print(f"所有翻译窗口原文显示状态已设置为: {visible}")
     
     def is_running(self) -> bool:
         """

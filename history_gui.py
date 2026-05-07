@@ -366,8 +366,13 @@ class HistoryWindow:
     
     def _next_page(self):
         """下一页"""
-        self.current_page += 1
-        self._load_records()
+        stats = self.history_manager.get_statistics()
+        total = stats["favorite_count"] if self.show_favorites_var.get() else stats["total_count"]
+        total_pages = max(1, (total + self.page_size - 1) // self.page_size)
+        
+        if self.current_page < total_pages:
+            self.current_page += 1
+            self._load_records()
     
     def _refresh_records(self):
         """刷新记录"""
@@ -524,15 +529,9 @@ class HistoryWindow:
             messagebox.showinfo("提示", "请选择要删除的记录")
             return
         
-        result = messagebox.askyesno(
-            "确认删除",
-            f"确定要删除选中的 {len(selection)} 条记录吗？\n此操作不可撤销！"
-        )
-        
-        if result:
-            ids = [int(item) for item in selection]
-            self.history_manager.delete_records(ids)
-            self._load_records()
+        ids = [int(item) for item in selection]
+        self.history_manager.delete_records(ids)
+        self._load_records()
     
     def _export_to_json(self):
         """导出为 JSON"""
@@ -557,6 +556,9 @@ class HistoryWindow:
     
     def _clear_history(self):
         """清空历史"""
+        # 设置窗口为最顶层，确保确认弹窗显示到顶端
+        self.window.attributes("-topmost", True)
+        
         if self.show_favorites_var.get():
             result = messagebox.askyesno(
                 "确认清空",
@@ -568,7 +570,9 @@ class HistoryWindow:
                 favorites = self.history_manager.get_favorites(limit=10000)
                 for fav in favorites:
                     self.history_manager.update_favorite(fav.id, False)
-                self._load_records()
+                # 检查窗口是否还存在
+                if self.window.winfo_exists():
+                    self._load_records()
         else:
             result = messagebox.askyesno(
                 "确认清空",
@@ -577,7 +581,12 @@ class HistoryWindow:
             
             if result:
                 self.history_manager.clear_all()
-                self._load_records()
+                # 检查窗口是否还存在
+                if self.window.winfo_exists():
+                    self._load_records()
+        
+        # 恢复原来的 topmost 设置
+        self.window.attributes("-topmost", True)
     
     def _darker_color(self, hex_color: str) -> str:
         """生成较深的颜色"""

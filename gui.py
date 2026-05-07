@@ -42,7 +42,7 @@ class SettingsWindow:
         self.window.title("设置中心")
         self.window.geometry("1000x700")
         self.window.resizable(True, True)
-        self.window.attributes("-topmost", True)
+        # 只在显示时临时置顶，其他时候不置顶
         self.window.configure(bg="#f5f5f5")  # 正常浅灰色背景
         
         # 初始化
@@ -51,6 +51,18 @@ class SettingsWindow:
         
         # 绑定关闭事件
         self.window.protocol("WM_DELETE_WINDOW", self._on_close)
+        
+        # 显示窗口时临时置顶，2秒后取消置顶
+        self._show_with_temporary_topmost()
+    
+    def _show_with_temporary_topmost(self):
+        """显示窗口时临时置顶，一段时间后取消置顶"""
+        # 显示时置顶
+        self.window.attributes("-topmost", True)
+        self.window.lift()
+        
+        # 2秒后取消置顶
+        self.window.after(2000, lambda: self.window.attributes("-topmost", False))
     
     def _init_settings_data(self):
         """初始化设置数据"""
@@ -70,7 +82,8 @@ class SettingsWindow:
             "netease_appid": "",
             "netease_appkey": "",
             "netease_endpoint": "",
-            "netease_path": ""
+            "netease_path": "",
+            "show_source": True  # 是否显示原文，默认显示
         }
         
         for key, value in default_settings.items():
@@ -669,6 +682,31 @@ class SettingsWindow:
         translated_preview_label.pack(pady=5)
         
         translated_color_var.trace_add("write", lambda *args: translated_preview_label.config(bg=translated_color_var.get()))
+        
+        # 显示原文设置
+        show_source_frame = tk.LabelFrame(
+            content_frame, 
+            text="显示设置", 
+            font=("Microsoft YaHei", 12),
+            bg="white", 
+            fg="#495057",
+            padx=20,
+            pady=20
+        )
+        show_source_frame.pack(fill=tk.X, pady=15)
+        
+        show_source_var = tk.BooleanVar(value=not self.temp_settings.get("show_source", True))
+        show_source_checkbox = tk.Checkbutton(
+            show_source_frame,
+            text="仅显示译文（隐藏原文）",
+            variable=show_source_var,
+            font=("Microsoft YaHei", 11),
+            bg="white",
+            fg="#212529",
+            selectcolor="#E3F2FD",
+            command=lambda: self._update_temp_setting("show_source", not show_source_var.get())
+        )
+        show_source_checkbox.pack(anchor=tk.W, padx=10)
         
         # 实时预览区
         preview_frame = tk.LabelFrame(
@@ -1596,6 +1634,14 @@ class SettingsWindow:
         
         # 如果翻译模式改变，更新设置
         new_translate_mode = self.settings_manager.settings.translate_mode
+        
+        # 应用显示原文设置到所有已打开的翻译窗口
+        try:
+            show_source = self.settings_manager.get("show_source", True)
+            if hasattr(self.parent, 'window_manager') and self.parent.window_manager:
+                self.parent.window_manager.set_all_windows_source_visible(show_source)
+        except Exception as e:
+            print(f"应用显示原文设置失败：{e}")
         
         # 重启快捷键监听
         self.parent.restart_shortcut_listener()

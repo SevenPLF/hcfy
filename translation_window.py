@@ -27,7 +27,9 @@ class TranslationWindow:
                  translated_bg_color: str = '#E8F5E9',
                  close_all_callback: Optional[Callable] = None,
                  font_family: str = 'Microsoft YaHei',
-                 font_bold: bool = False):
+                 font_bold: bool = False,
+                 show_source: bool = True,
+                 set_all_source_visible_callback: Optional[Callable] = None):
         """
         初始化翻译窗口
         
@@ -40,6 +42,8 @@ class TranslationWindow:
             close_all_callback: 关闭所有窗口的回调函数
             font_family: 字体名称
             font_bold: 是否粗体
+            show_source: 是否显示原文，默认为 True
+            set_all_source_visible_callback: 设置所有窗口原文显示状态的回调函数
         """
         # 创建窗口 - 使用 Toplevel 而不是 Tk，避免多个 Tk 实例冲突
         if master is None:
@@ -51,13 +55,13 @@ class TranslationWindow:
         self._source_bg_color = source_bg_color
         self._translated_bg_color = translated_bg_color
         self._close_all_callback = close_all_callback
+        self._set_all_source_visible_callback = set_all_source_visible_callback
         self._font_family = font_family
         self._font_bold = font_bold
         self._font = (self._font_family, 10, "bold" if self._font_bold else "normal")
         
-        # 鼠标位置跟踪
-        self._mouse_in_window = False
-        self._mouse_in_toolbar = False
+        # 状态变量：原文是否显示（根据设置决定）
+        self._source_visible = show_source
         
         # 设置窗口属性
         self._setup_window()
@@ -71,9 +75,6 @@ class TranslationWindow:
         # 初始状态为隐藏
         self._visible = False
         self._root.withdraw()
-        
-        # 工具栏引用
-        self._toolbar = None
         
         # 初始化 TTS 系统（只初始化一次）
         self._init_tts_system()
@@ -152,15 +153,16 @@ class TranslationWindow:
         # 设置窗口透明度
         self._root.wm_attributes("-alpha", self._opacity)
         
-        # 设置窗口背景色（用于无内容时的背景）
-        self._root.configure(bg='#ffffff')
+        # 设置窗口背景为透明，移除白色边框
+        self._root.wm_attributes("-transparentcolor", "#000000")
+        self._root.configure(bg='#000000')
     
     def _create_widgets(self):
         """创建界面组件"""
-        # 主框架（移除边框）
+        # 主框架（透明背景，无白色边框）
         self._main_frame = tk.Frame(
             self._root,
-            bg='#ffffff',
+            bg='#000000',
             relief='flat',
             bd=0
         )
@@ -179,11 +181,9 @@ class TranslationWindow:
             padx=10,
             pady=5
         )
-        self._source_label.pack(fill=tk.X, padx=5, pady=(5, 0))
-        
-        # 分隔线
-        self._separator = tk.Frame(self._main_frame, height=2, bg='#CCCCCC')
-        self._separator.pack(fill=tk.X, padx=5, pady=5)
+        # 根据设置决定是否显示原文
+        if self._source_visible:
+            self._source_label.pack(fill=tk.X, padx=5, pady=(5, 0))
         
         # 翻译文本标签（使用配置的颜色）
         self._translated_label = tk.Label(
@@ -198,165 +198,49 @@ class TranslationWindow:
             padx=10,
             pady=5
         )
-        self._translated_label.pack(fill=tk.X, padx=5, pady=(0, 5))
-        
-        # 创建工具栏框架（初始隐藏）
-        self._create_toolbar()
+        # 根据原文显示状态设置不同的上边距（原文和译文之间没有空隙）
+        if self._source_visible:
+            self._translated_label.pack(fill=tk.X, padx=5, pady=(0, 5))
+        else:
+            self._translated_label.pack(fill=tk.X, padx=5, pady=(5, 5))
         
         # 创建右键菜单
         self._create_context_menu()
     
-    def _create_toolbar(self):
-        """创建工具栏"""
-        # 创建透明背景的工具栏（使用与窗口背景相同的颜色）
-        self._toolbar_frame = tk.Frame(self._main_frame, bg='#ffffff', bd=0, highlightthickness=0, relief='flat')
-        self._toolbar_frame.pack(fill=tk.X, side=tk.BOTTOM, padx=2, pady=2)
-        
-        # 按钮配置列表
-        button_configs = [
-            {"icon": "📋", "command": self._copy_source, "tooltip": "复制原文"},
-            {"icon": "📋", "command": self._copy_translation, "tooltip": "复制译文"},
-            {"icon": "🔊", "command": self._speak_source, "tooltip": "朗读原文"},
-            {"icon": "🔊", "command": self._speak_translation, "tooltip": "朗读译文"},
-            {"icon": "❌", "command": self.close, "tooltip": "关闭"}
-        ]
-        
-        # 创建左侧按钮
-        for config in button_configs[:4]:
-            btn = tk.Button(
-                self._toolbar_frame,
-                text=config["icon"],
-                command=config["command"],
-                bg='#ffffff',
-                font=('Segoe UI Emoji', 10),
-                cursor='hand2',
-                relief='flat',
-                bd=0,
-                width=2,
-                height=1,
-                highlightthickness=0,
-                activebackground='#f8f8f8',
-                activeforeground='#333333',
-                foreground='#333333',
-                highlightbackground='#ffffff',
-                highlightcolor='#ffffff'
-            )
-            btn.pack(side=tk.LEFT, padx=2, pady=1)
-            
-            # 绑定工具提示事件
-            btn.bind("<Enter>", lambda e, t=config["tooltip"]: self._show_tooltip(e, t))
-            btn.bind("<Leave>", self._hide_tooltip)
-            
-            # 绑定工具栏事件
-            btn.bind("<Enter>", self._on_toolbar_enter, add="+")
-            btn.bind("<Leave>", self._on_toolbar_leave, add="+")
-        
-        # 创建关闭按钮
-        close_btn = tk.Button(
-            self._toolbar_frame,
-            text="❌",
-            command=self.close,
-            bg='#ffffff',
-            font=('Segoe UI Emoji', 10),
-            cursor='hand2',
-            relief='flat',
-            bd=0,
-            width=2,
-            height=1,
-            highlightthickness=0,
-            activebackground='#f8f8f8',
-            activeforeground='#333333',
-            foreground='#333333',
-            highlightbackground='#ffffff',
-            highlightcolor='#ffffff'
-        )
-        close_btn.pack(side=tk.RIGHT, padx=2, pady=1)
-        close_btn.bind("<Enter>", lambda e: self._show_tooltip(e, "关闭"))
-        close_btn.bind("<Leave>", self._hide_tooltip)
-        close_btn.bind("<Enter>", self._on_toolbar_enter, add="+")
-        close_btn.bind("<Leave>", self._on_toolbar_leave, add="+")
-        
-        # 关闭所有按钮
-        if self._close_all_callback:
-            close_all_btn = tk.Button(
-                self._toolbar_frame,
-                text="🗑",
-                command=self._close_all,
-                bg='#ffffff',
-                font=('Segoe UI Emoji', 10),
-                cursor='hand2',
-                relief='flat',
-                bd=0,
-                width=2,
-                height=1,
-                highlightthickness=0,
-                activebackground='#f8f8f8',
-                activeforeground='#333333',
-                foreground='#333333',
-                highlightbackground='#ffffff',
-                highlightcolor='#ffffff'
-            )
-            close_all_btn.pack(side=tk.RIGHT, padx=2, pady=1)
-            close_all_btn.bind("<Enter>", lambda e: self._show_tooltip(e, "关闭所有"))
-            close_all_btn.bind("<Leave>", self._hide_tooltip)
-            close_all_btn.bind("<Enter>", self._on_toolbar_enter, add="+")
-            close_all_btn.bind("<Leave>", self._on_toolbar_leave, add="+")
-        
-        # 为工具栏绑定 Enter/Leave 事件
-        self._toolbar_frame.bind("<Enter>", self._on_toolbar_enter)
-        self._toolbar_frame.bind("<Leave>", self._on_toolbar_leave)
-        
-        # 初始隐藏工具栏
-        self._hide_toolbar()
-        
-        # 工具提示相关
-        self._tooltip = None
-        self._tooltip_text = None
-    
-    def _show_tooltip(self, event, text):
-        """显示工具提示"""
-        # 创建工具提示窗口
-        if self._tooltip is None:
-            self._tooltip = tk.Toplevel(self._root)
-            self._tooltip.overrideredirect(True)  # 无边框
-            self._tooltip.attributes("-topmost", True)  # 置顶
-            self._tooltip.attributes("-alpha", 0.9)  # 透明度
-            
-            # 创建提示文本标签
-            self._tooltip_text = tk.Label(self._tooltip, 
-                                         text=text, 
-                                         bg="#333333", 
-                                         fg="white", 
-                                         font=('Microsoft YaHei', 8),
-                                         padx=5, 
-                                         pady=2,
-                                         relief="solid",
-                                         bd=1,
-                                         anchor="n")
-            self._tooltip_text.pack(fill=tk.BOTH, expand=True)
-        else:
-            # 更新提示文本
-            self._tooltip_text.config(text=text)
-        
-        # 计算提示位置（鼠标右侧上方）
-        x = event.widget.winfo_rootx() + event.widget.winfo_width() + 5
-        y = event.widget.winfo_rooty() - 5
-        
-        # 显示提示
-        self._tooltip.geometry(f"+{x}+{y}")
-        self._tooltip.deiconify()
-    
-    def _hide_tooltip(self, event=None):
-        """隐藏工具提示"""
-        if self._tooltip is not None:
-            self._tooltip.withdraw()
-    
     def _create_context_menu(self):
         """创建右键菜单"""
-        self._context_menu = tk.Menu(self._root, tearoff=0)
-        self._context_menu.add_command(label="关闭", command=self.close)
+        self._context_menu = tk.Menu(self._root, tearoff=0, postcommand=self._update_context_menu)
+        
+        # 添加显示控制功能
+        # 根据当前状态显示不同的菜单文本
+        show_hide_text = "显示原文" if not self._source_visible else "仅显示译文"
+        self._context_menu.add_command(label=show_hide_text, command=self._toggle_source_visibility)
+        
+        # 添加全部显示控制功能
+        if self._set_all_source_visible_callback:
+            self._context_menu.add_command(label="全部仅显示译文", command=lambda: self._set_all_source_visible_callback(False))
+            self._context_menu.add_command(label="全部显示原文", command=lambda: self._set_all_source_visible_callback(True))
+        
         self._context_menu.add_separator()
+        
+        # 添加复制相关功能
+        self._context_menu.add_command(label="复制原文", command=self._copy_source)
         self._context_menu.add_command(label="复制译文", command=self._copy_translation)
+        self._context_menu.add_separator()
+        
+        # 添加朗读相关功能
+        self._context_menu.add_command(label="朗读原文", command=self._speak_source)
+        self._context_menu.add_command(label="朗读译文", command=self._speak_translation)
+        self._context_menu.add_separator()
+        
+        # 添加关闭相关功能
+        self._context_menu.add_command(label="关闭", command=self.close)
+        if self._close_all_callback:
+            self._context_menu.add_command(label="关闭所有", command=self._close_all)
+    
+    def _update_context_menu(self):
+        """每次显示菜单前更新菜单项状态"""
+        self._update_context_menu_label()
     
     def _get_engine(self):
         """获取 TTS 引擎（不再使用共享引擎，返回 None）"""
@@ -449,22 +333,41 @@ class TranslationWindow:
         if self._close_all_callback:
             self._close_all_callback()
     
-    def _show_toolbar(self):
-        """显示工具栏"""
-        if self._toolbar_frame and not self._toolbar_frame.winfo_ismapped():
-            # 使用 pack 显示工具栏，side=BOTTOM 确保在底部
-            self._toolbar_frame.pack(fill=tk.X, side=tk.BOTTOM, padx=2, pady=2)
-            self._toolbar_frame.lift()  # 提升到最上层
+    def _toggle_source_visibility(self):
+        """切换原文显示/隐藏状态"""
+        self._source_visible = not self._source_visible
+        
+        if self._source_visible:
+            # 显示原文
+            self._source_label.pack(fill=tk.X, padx=5, pady=(5, 0))
+            # 更新译文标签的上边距（原文和译文之间没有空隙）
+            self._translated_label.pack_forget()
+            self._translated_label.pack(fill=tk.X, padx=5, pady=(0, 5))
+        else:
+            # 隐藏原文
+            self._source_label.pack_forget()
+            # 更新译文标签的上边距（没有原文时需要顶部边距）
+            self._translated_label.pack_forget()
+            self._translated_label.pack(fill=tk.X, padx=5, pady=(5, 5))
+        
+        # 调整窗口大小以适应新内容
+        self._adjust_size()
+        
+        # 更新右键菜单文本
+        self._update_context_menu_label()
     
-    def _hide_toolbar(self):
-        """隐藏工具栏"""
-        if self._toolbar_frame and self._toolbar_frame.winfo_ismapped():
-            self._toolbar_frame.pack_forget()
+    def _update_context_menu_label(self):
+        """更新右键菜单中显示/隐藏原文的标签"""
+        show_hide_text = "显示原文" if not self._source_visible else "仅显示译文"
+        # 更新菜单中的第一个菜单项
+        self._context_menu.entryconfigure(0, label=show_hide_text)
     
     def _show_context_menu(self, event):
         """显示右键菜单"""
         try:
             self._context_menu.post(event.x_root, event.y_root)
+            self._root.wait_window(self._context_menu)
+            return "break"
         except Exception as e:
             print(f"显示右键菜单失败：{e}")
     
@@ -478,9 +381,7 @@ class TranslationWindow:
         self._source_label.bind("<Double-Button-1>", lambda e: self.close())
         self._translated_label.bind("<Double-Button-1>", lambda e: self.close())
         
-        # 右键显示菜单
-        self._root.bind("<Button-3>", self._show_context_menu)
-        self._main_frame.bind("<Button-3>", self._show_context_menu)
+        # 右键显示菜单（绑定到标签上，因为主框架是透明的）
         self._source_label.bind("<Button-3>", self._show_context_menu)
         self._translated_label.bind("<Button-3>", self._show_context_menu)
         
@@ -491,14 +392,6 @@ class TranslationWindow:
         self._source_label.bind("<B1-Motion>", self._on_dragging)
         self._translated_label.bind("<Button-1>", self._on_drag_start)
         self._translated_label.bind("<B1-Motion>", self._on_dragging)
-        
-        # 鼠标进入/离开展示工具栏
-        self._main_frame.bind("<Enter>", self._on_mouse_enter)
-        self._main_frame.bind("<Leave>", self._on_mouse_leave)
-        self._source_label.bind("<Enter>", self._on_mouse_enter)
-        self._source_label.bind("<Leave>", self._on_mouse_leave)
-        self._translated_label.bind("<Enter>", self._on_mouse_enter)
-        self._translated_label.bind("<Leave>", self._on_mouse_leave)
         
         # 鼠标样式
         self._main_frame.bind("<Enter>", lambda e: self._root.config(cursor="fleur"))
@@ -515,35 +408,6 @@ class TranslationWindow:
         self._main_frame.bind("<Button-1>", on_window_focus, add="+")
         self._source_label.bind("<Button-1>", on_window_focus, add="+")
         self._translated_label.bind("<Button-1>", on_window_focus, add="+")
-    
-    def _on_mouse_enter(self, event=None):
-        """鼠标进入窗口"""
-        self._mouse_in_window = True
-        self._show_toolbar()
-    
-    def _on_mouse_leave(self, event=None):
-        """鼠标离开窗口"""
-        self._mouse_in_window = False
-        # 延迟检查，给鼠标移动到工具栏的时间
-        self._root.after(100, self._check_mouse_position)
-    
-    def _on_toolbar_enter(self, event=None):
-        """鼠标进入工具栏"""
-        self._mouse_in_toolbar = True
-        # 确保工具栏显示
-        self._show_toolbar()
-    
-    def _on_toolbar_leave(self, event=None):
-        """鼠标离开工具栏"""
-        self._mouse_in_toolbar = False
-        # 延迟检查，给鼠标移动回窗口的时间
-        self._root.after(100, self._check_mouse_position)
-    
-    def _check_mouse_position(self):
-        """检查鼠标位置，决定是否隐藏工具栏"""
-        # 只有当鼠标既不在窗口内也不在工具栏内时才隐藏
-        if not self._mouse_in_window and not self._mouse_in_toolbar:
-            self._hide_toolbar()
     
     def _on_drag_start(self, event):
         """拖动开始"""
