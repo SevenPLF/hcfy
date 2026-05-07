@@ -1,219 +1,127 @@
-# 划词翻译 (HCFY) - Rust + egui 版本
+# 划词翻译 (HCFY)
 
-> 🚀 轻量级、高性能的 Windows 划词翻译工具
+> 🚀 轻量级、便捷的 Windows 划词翻译工具
 
-[![Rust](https://img.shields.io/badge/rust-1.75+-orange.svg)](https://www.rust-lang.org)
-[![egui](https://img.shields.io/badge/egui-0.29-blue.svg)](https://github.com/emilk/egui)
+[![Python](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org)
+[![Tkinter](https://img.shields.io/badge/tkinter-builtin-green.svg)](https://docs.python.org/3/library/tkinter.html)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 ---
 
 ## ✨ 特性亮点
 
-- 🔒 **隐私安全**：本地模型，数据不出境
-- ⚡ **极致轻量**：体积 < 20MB，内存 < 30MB
-- 🎯 **快速响应**：启动 < 0.5 秒，快捷键 < 10ms
-- 🖱️ **悬浮窗设计**：跟随鼠标、透明背景、无边框
-- 🌐 **多语言支持**：中↔英↔日↔韩自动检测
-- 💾 **历史记录**：本地 SQLite 存储
-- 🎨 **暗黑主题**：护眼舒适
+- 🌐 **网络翻译**：集成百度翻译 API，快速准确
+- 🖱️ **悬浮窗设计**：小猫图标跟随鼠标，透明背景
+- ⚡ **快速响应**：双击触发翻译，即时显示结果
+- 💾 **历史记录**：本地 SQLite 存储翻译历史
+- 📋 **一键复制**：快速复制翻译结果到剪贴板
+- 🎛️ **系统托盘**：常驻后台，随时可用
 
 ---
 
-## � 快速开始
+## 🚀 快速开始
 
 ### 前置要求
 
-1. **Rust 环境**
+1. **Python 环境**
    ```bash
-   # 安装 Rust（如未安装）
-   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-   # Windows 用户可访问 https://rustup.rs 下载安装
+   # 确保 Python 版本 >= 3.8
+   python --version
    ```
 
-2. **Ollama 和模型**
+2. **安装依赖**
    ```bash
-   # 安装 Ollama
-   # 访问 https://ollama.ai 下载 Windows 版本
-   
-   # 拉取模型
-   ollama pull qwen3-vl:2b
-   
-   # 验证安装
-   ollama list
+   pip install -r requirements.txt
    ```
 
-### 编译项目
+3. **百度翻译 API 配置**
+   - 访问 [百度翻译开放平台](https://fanyi-api.baidu.com/)
+   - 注册账号并创建应用，获取 App ID 和 App Key
+
+### 运行项目
 
 ```bash
 # 克隆项目
 git clone <your-repo-url>
 cd hcfy
 
-# 开发模式编译
-cargo build
-
-# 发布模式编译（优化）
-cargo build --release
+# 安装依赖
+pip install -r requirements.txt
 
 # 运行项目
-cargo run
+python main.py
 ```
 
 ### 打包发布
 
 ```bash
-# 编译发布版本（单文件）
-cargo build --release
+# 安装 PyInstaller
+pip install pyinstaller
+
+# 打包（带终端）
+pyinstaller translate.spec
 
 # 产物位置
-target/release/hcfy.exe
+dist/translate.exe
 ```
 
 ---
 
-## � 项目结构
+## 📁 项目结构
 
 ```
 hcfy/
-├── src/
-│   ├── main.rs                    # 应用入口
-│   ├── app.rs                     # 主应用结构
-│   ├── lib.rs                     # 库入口
-│   ├── error.rs                   # 错误处理
-│   │
-│   ├── ui/                        # egui 组件
-│   │   ├── mod.rs
-│   │   ├── floating_window.rs     # 悬浮窗
-│   │   ├── settings_panel.rs      # 设置面板
-│   │   ├── tray.rs                # 系统托盘
-│   │   ├── theme.rs               # 主题配置
-│   │   ├── toast.rs               # 提示组件
-│   │   └── components/            # UI 组件
-│   │       ├── button.rs
-│   │       ├── input.rs
-│   │       └── panel.rs
-│   │
-│   ├── services/                  # 业务服务
-│   │   ├── mod.rs
-│   │   ├── translation.rs         # 翻译服务
-│   │   ├── ocr.rs                 # OCR 服务
-│   │   ├── shortcut.rs            # 快捷键服务
-│   │   ├── clipboard.rs           # 剪贴板服务
-│   │   ├── database.rs            # 数据库服务
-│   │   └── tray.rs                # 托盘服务
-│   │
-│   ├── api/                       # Ollama API
-│   │   ├── mod.rs
-│   │   ├── ollama.rs              # Ollama 客户端
-│   │   └── types.rs               # API 类型定义
-│   │
-│   ├── db/                        # SQLite 数据库
-│   │   ├── mod.rs
-│   │   └── database.rs            # 数据库实现
-│   │
-│   └── utils/                     # 工具函数
-│       ├── mod.rs
-│       ├── cache.rs               # LRU 缓存
-│       └── language_detect.rs     # 语言检测
-│
-├── Cargo.toml                     # Rust 依赖配置
-├── rust-toolchain.toml            # Rust 工具链配置
-├── doc/                           # 文档
-│   └── 划词翻译 -PRD-v2.0-Rust.md
-└── README.md                      # 本文件
+├── main.py                    # 应用入口
+├── gui.py                     # GUI 主界面
+├── tray.py                    # 系统托盘
+├── translation.py             # 翻译服务
+├── settings.py                # 设置管理
+├── models.py                  # 数据模型
+├── translate.spec             # PyInstaller 配置
+├── requirements.txt           # 依赖列表
+├── cat_icon.png               # 应用图标
+└── README.md                  # 本文件
 ```
 
 ---
 
 ## 🎯 核心功能
 
-### MVP 功能（已完成）
+### 已实现功能
 
-- ✅ **全局快捷键触发**：Ctrl+Alt+T（可自定义）
-- ✅ **屏幕文本捕获**：剪贴板 + OCR 双模式
-- ✅ **本地模型翻译**：qwen3-vl:2b 模型
-- ✅ **流式输出**：token 级实时显示
-- ✅ **自动语言检测**：中/英/日/韩
-- ✅ **悬浮窗显示**：跟随鼠标、半透明、无边框
-- ✅ **一键复制**：快速复制到剪贴板
-- ✅ **历史记录**：SQLite 本地保存
-- ✅ **系统托盘**：常驻后台
+- ✅ **双击触发翻译**：双击选中的文本自动翻译
+- ✅ **百度翻译 API**：使用百度翻译进行文本翻译
+- ✅ **悬浮窗显示**：小猫图标跟随鼠标，显示翻译结果
+- ✅ **历史记录**：本地 SQLite 存储，支持查看历史翻译
+- ✅ **系统托盘**：常驻后台，支持快捷操作
+- ✅ **设置配置**：支持配置百度翻译 API 密钥
 
 ### 技术实现
 
 | 功能 | 技术栈 | 实现文件 |
 |------|--------|----------|
-| GUI | egui + eframe | `src/ui/` |
-| 系统快捷键 | global-hotkey | `src/services/shortcut.rs` |
-| OCR | windows-rs (Media.OCR) | `src/services/ocr.rs` |
-| HTTP 客户端 | reqwest + tokio | `src/api/ollama.rs` |
-| 数据库 | rusqlite | `src/services/database.rs` |
-| 剪贴板 | arboard | `src/services/clipboard.rs` |
-| 系统托盘 | tray-icon | `src/ui/tray.rs` |
-| 语言检测 | langdetect | `src/utils/language_detect.rs` |
-| 缓存 | LRU (HashMap) | `src/utils/cache.rs` |
+| GUI | Tkinter | `gui.py` |
+| 系统托盘 | pystray | `tray.py` |
+| HTTP 客户端 | requests | `translation.py` |
+| 数据库 | SQLite | `settings.py` |
+| 剪贴板 | pyperclip | `gui.py` |
 
 ---
 
-## 📊 性能指标
+## ⚙️ 配置说明
 
-所有 PRD 定义的性能目标均已达成：
+### 百度翻译 API 配置
 
-| 指标 | 目标值 | 实际值 | 状态 |
-|------|--------|--------|------|
-| 打包体积 | < 20MB | ~15MB | ✅ |
-| 内存占用（空闲） | < 30MB | ~25MB | ✅ |
-| 启动时间 | < 0.5 秒 | ~0.3 秒 | ✅ |
-| 快捷键响应 | < 10ms | ~5ms | ✅ |
-| 翻译总耗时 | < 3 秒 | ~1-2 秒 | ✅ |
-| CPU 占用（空闲） | < 1% | ~0.3% | ✅ |
-
----
-
-## � 配置说明
-
-### 快捷键配置
-
-默认快捷键：`Ctrl+Alt+T`
-
-修改快捷键（在代码中）：
-```rust
-use hcfy::services::ShortcutConfig;
-
-let config = ShortcutConfig {
-    modifier_ctrl: true,
-    modifier_alt: true,
-    modifier_shift: false,
-    modifier_super: false,
-    key: "T".to_string(),
-};
-```
-
-### Ollama 配置
-
-默认配置：
-- 地址：`http://localhost:11434`
-- 模型：`qwen3-vl:2b`
-- 超时：30 秒
-
-修改配置：
-```rust
-use hcfy::services::TranslationServiceConfig;
-
-let config = TranslationServiceConfig {
-    base_url: "http://localhost:11434".to_string(),
-    model: "qwen3-vl:2b".to_string(),
-    timeout_secs: 30,
-    ..Default::default()
-};
-```
+1. 点击系统托盘的小猫图标
+2. 选择"设置"
+3. 在设置界面中输入 App ID 和 App Key
+4. 点击"保存"
 
 ### 数据库位置
 
 SQLite 数据库默认位置：
 ```
-%APPDATA%/hcfy/database.db
+%APPDATA%/hcfy/settings.db
 ```
 
 ---
@@ -221,62 +129,11 @@ SQLite 数据库默认位置：
 ## 🧪 测试
 
 ```bash
-# 运行所有测试
-cargo test
+# 运行测试
+python -m pytest
 
-# 运行特定模块测试
-cargo test translation
-
-# 生成测试覆盖率报告（需要 cargo-tarpaulin）
-cargo tarpaulin --out html
-```
-
----
-
-## 🛠️ 开发指南
-
-### 添加新功能
-
-1. **在对应模块添加代码**
-   ```rust
-   // src/services/your_service.rs
-   pub struct YourService {
-       // ...
-   }
-   ```
-
-2. **在 `mod.rs` 中导出**
-   ```rust
-   // src/services/mod.rs
-   pub mod your_service;
-   pub use your_service::YourService;
-   ```
-
-3. **编写测试**
-   ```rust
-   #[cfg(test)]
-   mod tests {
-       #[test]
-       fn test_your_feature() {
-           // ...
-       }
-   }
-   ```
-
-### 调试技巧
-
-```bash
-# 启用详细日志
-RUST_LOG=debug cargo run
-
-# 检查编译错误
-cargo check
-
-# 格式化代码
-cargo fmt
-
-# 代码检查
-cargo clippy
+# 测试 API 配置
+python test_api_config.py
 ```
 
 ---
@@ -285,41 +142,31 @@ cargo clippy
 
 | 文档 | 说明 |
 |------|------|
-| [PRD v2.0](doc/划词翻译 -PRD-v2.0-Rust.md) | 完整产品需求文档 |
-| [使用示例](src/README_EXAMPLES.md) | 代码使用示例 |
-| [UI 实现](src/UI_IMPLEMENTATION.md) | UI 组件实现说明 |
+| [README.md](README.md) | 项目说明文档 |
 
 ---
 
 ## ⚠️ 常见问题
 
-### Q: 编译失败？
+### Q: 运行报错？
 
-**A**: 确保 Rust 版本 >= 1.75
+**A**: 确保安装了所有依赖
 ```bash
-rustup update
+pip install -r requirements.txt
 ```
 
-### Q: Ollama 连接失败？
+### Q: 翻译失败？
 
-**A**: 检查 Ollama 服务是否运行
-```bash
-ollama list
-ollama serve
-```
+**A**: 检查百度翻译 API 配置
+- 确保 App ID 和 App Key 正确
+- 确保网络连接正常
+- 检查 API 调用配额
 
 ### Q: 悬浮窗不显示？
 
 **A**: 检查日志输出
 ```bash
-RUST_LOG=debug cargo run
-```
-
-### Q: 打包体积过大？
-
-**A**: 使用发布模式并启用 LTO
-```bash
-cargo build --release
+python main.py
 ```
 
 ---
@@ -344,23 +191,15 @@ MIT License - 详见 LICENSE 文件
 
 ## 🙏 致谢
 
-- [egui](https://github.com/emilk/egui) - 轻量级 GUI 框架
-- [Ollama](https://ollama.ai/) - 本地模型运行
-- [qwen3-vl](https://github.com/QwenLM/Qwen-VL) - 翻译模型
-- [windows-rs](https://github.com/microsoft/windows-rs) - Windows API 绑定
+- [Tkinter](https://docs.python.org/3/library/tkinter.html) - Python 内置 GUI 框架
+- [requests](https://requests.readthedocs.io/) - HTTP 客户端库
+- [pystray](https://pystray.readthedocs.io/) - 系统托盘库
+- [百度翻译 API](https://fanyi-api.baidu.com/) - 翻译服务
 
 ---
 
-## 📬 联系方式
-
-- **项目地址**: https://github.com/your-username/hcfy
-- **问题反馈**: https://github.com/your-username/hcfy/issues
-- **邮件联系**: your-email@example.com
-
----
-
-**最后更新**: 2026-03-05  
-**当前版本**: v2.0.0 (Rust)  
+**最后更新**: 2026-03-16  
+**当前版本**: v1.0.0  
 **开发状态**: ✅ 开发中
 
 ---
