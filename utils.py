@@ -3,8 +3,19 @@
 提供通用工具函数和 Windows 系统级操作
 """
 import ctypes
+import os
+import sys
 from ctypes import wintypes, Structure, POINTER, byref
 from typing import Optional, Tuple, List
+
+
+def resource_path(relative_path: str) -> str:
+    """获取资源文件的绝对路径，兼容 PyInstaller 打包环境"""
+    if getattr(sys, 'frozen', False):
+        base = sys._MEIPASS
+    else:
+        base = os.path.abspath(".")
+    return os.path.join(base, relative_path)
 
 
 class MONITORINFO(Structure):

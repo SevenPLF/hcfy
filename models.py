@@ -54,6 +54,16 @@ class Settings:
     tts_volume: float = 1.0  # 音量
     tts_auto_speak: bool = False  # 是否自动朗读翻译结果
     
+    # 截图设置
+    screenshot_enabled: bool = True
+    screenshot_hotkey: str = "F3"
+    screenshot_overlay_opacity: float = 0.3
+    sticker_save_dir: str = "StickerFile"
+    screenshot_copy_to_clipboard: bool = False
+    
+    # 翻译悬浮窗透明度设置 (30-100)
+    translation_opacity: int = 85
+    
     # API 配置
     baidu: ApiConfig = field(default_factory=ApiConfig)
     
@@ -91,7 +101,12 @@ class Settings:
             "tts_volume": self.tts_volume,
             "tts_auto_speak": self.tts_auto_speak,
             "baidu_appid": self.baidu.appid,
-            "baidu_appkey": self.baidu.appkey
+            "baidu_appkey": self.baidu.appkey,
+            "sticker_save_dir": self.sticker_save_dir,
+            "screenshot_hotkey": self.screenshot_hotkey,
+            "screenshot_copy_to_clipboard": self.screenshot_copy_to_clipboard,
+            "translation_opacity": self.translation_opacity,
+            "screenshot_enabled": self.screenshot_enabled
         }
     
     @classmethod
@@ -124,6 +139,10 @@ class Settings:
             tts_rate=data.get("tts_rate", 150),
             tts_volume=data.get("tts_volume", 1.0),
             tts_auto_speak=data.get("tts_auto_speak", False),
+            sticker_save_dir=data.get("sticker_save_dir", "StickerFile"),
+            screenshot_hotkey=data.get("screenshot_hotkey", "F3"),
+            screenshot_copy_to_clipboard=data.get("screenshot_copy_to_clipboard", False),
+            translation_opacity=data.get("translation_opacity", 85),
             baidu=baidu_config
         )
 

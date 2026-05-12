@@ -8,6 +8,7 @@ import ctypes
 from typing import Optional, Callable
 import keyboard
 import pyperclip
+from function_mode import FunctionMode, FunctionModeManager
 
 
 class KeyboardMouseListener:
@@ -15,18 +16,24 @@ class KeyboardMouseListener:
     
     def __init__(self, 
                  shortcut: str = "F2",
+                 screenshot_shortcut: str = "F3",
                  on_shortcut_pressed: Optional[Callable] = None,
+                 on_screenshot_pressed: Optional[Callable] = None,
                  on_selection_changed: Optional[Callable[[str], None]] = None):
         """
         初始化监听器
         
         Args:
-            shortcut: 快捷键
-            on_shortcut_pressed: 快捷键按下回调
+            shortcut: 划词翻译快捷键（默认F2）
+            screenshot_shortcut: 截图翻译快捷键（默认F3）
+            on_shortcut_pressed: 划词翻译快捷键按下回调
+            on_screenshot_pressed: 截图翻译快捷键按下回调
             on_selection_changed: 选中内容变化回调
         """
         self.shortcut = shortcut
+        self.screenshot_shortcut = screenshot_shortcut
         self.on_shortcut_pressed = on_shortcut_pressed
+        self.on_screenshot_pressed = on_screenshot_pressed
         self.on_selection_changed = on_selection_changed
         
         self.running = False
@@ -34,6 +41,9 @@ class KeyboardMouseListener:
         
         self._keyboard_thread: Optional[threading.Thread] = None
         self._selection_thread: Optional[threading.Thread] = None
+        
+        # 获取功能模式管理器实例
+        self.mode_manager = FunctionModeManager()
         
         # 鼠标选择状态
         self._left_button_state = False
@@ -89,6 +99,15 @@ class KeyboardMouseListener:
         """
         self.shortcut = shortcut
     
+    def set_screenshot_shortcut(self, shortcut: str):
+        """
+        设置新的截图快捷键
+        
+        Args:
+            shortcut: 新截图快捷键
+        """
+        self.screenshot_shortcut = shortcut
+    
     def set_visible(self, visible: bool):
         """
         设置可见状态
@@ -101,34 +120,62 @@ class KeyboardMouseListener:
     def _listen_keyboard(self):
         """
         键盘监听线程函数
-        使用动态热键监听，支持实时更新快捷键
+        使用ctypes直接监听键盘事件，支持F2（划词翻译）和F3（截图翻译）
         """
-        current_shortcut = None
+        print(f"键盘监听器启动，划词快捷键: {self.shortcut}, 截图快捷键: {self.screenshot_shortcut}")
+        
+        # 定义虚拟键码映射
+        key_code_map = {
+            "F1": 0x70, "F2": 0x71, "F3": 0x72, "F4": 0x73,
+            "F5": 0x74, "F6": 0x75, "F7": 0x76, "F8": 0x77,
+            "F9": 0x78, "F10": 0x79, "F11": 0x7A, "F12": 0x7B
+        }
+        
+        # 获取快捷键对应的虚拟键码
+        main_key_code = key_code_map.get(self.shortcut.upper())
+        screenshot_key_code = key_code_map.get(self.screenshot_shortcut.upper())
+        
+        print(f"划词快捷键虚拟键码: {main_key_code}, 截图快捷键虚拟键码: {screenshot_key_code}")
+        
+        # 记录上次按键状态（用于检测按键按下事件）
+        last_main_key_state = False
+        last_screenshot_key_state = False
         
         while self.running:
             try:
-                # 检查快捷键是否变化
-                if self.shortcut != current_shortcut:
-                    # 移除旧的热键监听
-                    if current_shortcut:
-                        keyboard.remove_hotkey(current_shortcut)
-                    
-                    # 添加新的热键监听
-                    def on_hotkey_pressed():
-                        if self.on_shortcut_pressed:
-                            # 修复：直接回调，由调用者处理显示/隐藏逻辑
-                            self.on_shortcut_pressed()
-                    
-                    keyboard.add_hotkey(self.shortcut, on_hotkey_pressed)
-                    current_shortcut = self.shortcut
+                # 检测划词翻译快捷键
+                if main_key_code:
+                    main_key_pressed = ctypes.windll.user32.GetAsyncKeyState(main_key_code) & 0x8000 != 0
+                    if main_key_pressed and not last_main_key_state:
+                        print(f"划词翻译快捷键 {self.shortcut} 被触发")
+                        self._on_main_shortcut()
+                    last_main_key_state = main_key_pressed
+                
+                # 检测截图翻译快捷键
+                if screenshot_key_code:
+                    screenshot_key_pressed = ctypes.windll.user32.GetAsyncKeyState(screenshot_key_code) & 0x8000 != 0
+                    if screenshot_key_pressed and not last_screenshot_key_state:
+                        print(f"截图翻译快捷键 {self.screenshot_shortcut} 被触发")
+                        self._on_screenshot_shortcut()
+                    last_screenshot_key_state = screenshot_key_pressed
                 
                 # 短暂延迟，降低CPU占用
-                time.sleep(0.1)
+                time.sleep(0.05)
                 
             except Exception as e:
                 # 忽略键盘监听错误，继续运行
                 print(f"键盘监听错误：{e}")
                 time.sleep(0.5)
+    
+    def _on_main_shortcut(self):
+        """划词翻译快捷键处理"""
+        if self.on_shortcut_pressed:
+            self.on_shortcut_pressed()
+    
+    def _on_screenshot_shortcut(self):
+        """截图翻译快捷键处理"""
+        if self.on_screenshot_pressed:
+            self.on_screenshot_pressed()
     
     def _listen_mouse_selection(self):
         """鼠标选择监听线程函数"""

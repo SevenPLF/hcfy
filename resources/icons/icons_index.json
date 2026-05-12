@@ -1,0 +1,96 @@
+{
+    "version": "1.0.0",
+    "description": "图标资源索引",
+    "icons": {
+        "screenshot": {
+            "file": "screenshot.svg",
+            "description": "截图图标",
+            "usage": "截图功能入口、托盘菜单"
+        },
+        "ocr": {
+            "file": "ocr.svg",
+            "description": "OCR识别图标",
+            "usage": "OCR识别状态显示"
+        },
+        "save": {
+            "file": "save.svg",
+            "description": "保存图标",
+            "usage": "保存截图按钮"
+        },
+        "copy": {
+            "file": "copy.svg",
+            "description": "复制图标",
+            "usage": "复制文本按钮"
+        },
+        "speaker": {
+            "file": "speaker.svg",
+            "description": "朗读/扬声器图标",
+            "usage": "朗读文本按钮"
+        },
+        "loading": {
+            "file": "loading.svg",
+            "description": "加载动画图标",
+            "usage": "加载状态显示"
+        },
+        "error": {
+            "file": "error.svg",
+            "description": "错误图标",
+            "usage": "错误提示"
+        },
+        "success": {
+            "file": "success.svg",
+            "description": "成功图标",
+            "usage": "成功提示"
+        },
+        "warning": {
+            "file": "warning.svg",
+            "description": "警告图标",
+            "usage": "警告提示"
+        },
+        "info": {
+            "file": "info.svg",
+            "description": "信息图标",
+            "usage": "信息提示"
+        },
+        "translate": {
+            "file": "translate.svg",
+            "description": "翻译图标",
+            "usage": "翻译功能、划词翻译模式"
+        },
+        "close": {
+            "file": "close.svg",
+            "description": "关闭图标",
+            "usage": "关闭按钮"
+        },
+        "edit": {
+            "file": "edit.svg",
+            "description": "编辑图标",
+            "usage": "编辑OCR结果"
+        },
+        "refresh": {
+            "file": "refresh.svg",
+            "description": "刷新/重试图标",
+            "usage": "重新翻译按钮"
+        },
+        "settings": {
+            "file": "settings.svg",
+            "description": "设置图标",
+            "usage": "设置入口"
+        }
+    },
+    "sizes": {
+        "sm": 16,
+        "md": 24,
+        "lg": 32,
+        "xl": 48
+    },
+    "colors": {
+        "default": "#616161",
+        "primary": "#2196F3",
+        "secondary": "#4CAF50",
+        "error": "#F44336",
+        "warning": "#FF9800",
+        "success": "#4CAF50",
+        "disabled": "#BDBDBD"
+    }
+}

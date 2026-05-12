@@ -217,10 +217,9 @@ class WindowManager:
         if not isinstance(x, int) or not isinstance(y, int):
             raise ValueError("坐标必须是整数")
         
-        # 获取透明度设置（50-100% 转换为 0.5-1.0）
-        opacity = self.settings_manager.get("opacity", 0.9) if hasattr(self, 'settings_manager') else 0.9
-        # 确保透明度在有效范围内
-        opacity = max(0.5, min(1.0, opacity))
+        # 获取透明度设置（使用专门的翻译窗口透明度 30-100%）
+        raw_opacity = self.settings_manager.get("translation_opacity", 85) if hasattr(self, 'settings_manager') else 85
+        opacity = max(0.3, min(1.0, raw_opacity / 100.0))
         
         # 获取颜色设置
         source_bg = self.settings_manager.get("source_bg_color", '#E3F2FD') if hasattr(self, 'settings_manager') else '#E3F2FD'
@@ -433,8 +432,26 @@ class WindowManager:
         if not 0.0 <= opacity <= 1.0:
             raise ValueError("透明度值必须在 0.0-1.0 范围内")
         
-        self.translation_window.set_opacity(opacity)
+        for window in self.translation_windows:
+            try:
+                window.set_opacity(opacity)
+            except:
+                pass
         print(f"翻译窗口透明度已设置为 {opacity}")
+    
+    def set_all_translations_opacity(self, opacity: float):
+        """
+        设置所有翻译窗口的透明度
+
+        Args:
+            opacity: 透明度值，范围 0.0-1.0
+        """
+        for window in self.translation_windows:
+            try:
+                window.set_opacity(opacity)
+            except:
+                pass
+        print(f"所有翻译窗口透明度已设置为 {opacity}")
     
     def set_cat_offset(self, offset_x: int, offset_y: int):
         """

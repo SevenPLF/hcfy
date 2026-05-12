@@ -1,7 +1,7 @@
 {
     "opacity": 0.9,
     "bg_color": "lightblue",
-    "wake_key": "f2",
+    "wake_key": "F2",
     "source_bg_color": "#E8F5E9",
     "translated_bg_color": "#E0F7FA",
     "show_source": false,
@@ -18,5 +18,10 @@
     "tts_volume": 1.0,
     "tts_auto_speak": false,
     "baidu_appid": "20260309002568688",
-    "baidu_appkey": "1671n6BEHwdixzCL8Oy4"
+    "baidu_appkey": "1671n6BEHwdixzCL8Oy4",
+    "sticker_save_dir": "StickerFile",
+    "screenshot_hotkey": "f3",
+    "screenshot_copy_to_clipboard": false,
+    "translation_opacity": 85,
+    "screenshot_enabled": true
 }

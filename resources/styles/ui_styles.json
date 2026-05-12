@@ -1,0 +1,624 @@
+{
+    "version": "1.0.0",
+    "description": "截图翻译功能UI设计样式配置",
+    
+    "design_tokens": {
+        "colors": {
+            "primary": {
+                "main": "#2196F3",
+                "light": "#64B5F6",
+                "dark": "#1976D2",
+                "contrast": "#FFFFFF"
+            },
+            "secondary": {
+                "main": "#4CAF50",
+                "light": "#81C784",
+                "dark": "#388E3C",
+                "contrast": "#FFFFFF"
+            },
+            "error": {
+                "main": "#F44336",
+                "light": "#EF5350",
+                "dark": "#D32F2F",
+                "contrast": "#FFFFFF"
+            },
+            "warning": {
+                "main": "#FF9800",
+                "light": "#FFB74D",
+                "dark": "#F57C00",
+                "contrast": "#000000"
+            },
+            "success": {
+                "main": "#4CAF50",
+                "light": "#81C784",
+                "dark": "#388E3C",
+                "contrast": "#FFFFFF"
+            },
+            "info": {
+                "main": "#2196F3",
+                "light": "#64B5F6",
+                "dark": "#1976D2",
+                "contrast": "#FFFFFF"
+            },
+            "neutral": {
+                "white": "#FFFFFF",
+                "black": "#000000",
+                "gray50": "#FAFAFA",
+                "gray100": "#F5F5F5",
+                "gray200": "#EEEEEE",
+                "gray300": "#E0E0E0",
+                "gray400": "#BDBDBD",
+                "gray500": "#9E9E9E",
+                "gray600": "#757575",
+                "gray700": "#616161",
+                "gray800": "#424242",
+                "gray900": "#212121"
+            },
+            "source_text": {
+                "bg": "#E3F2FD",
+                "fg": "#0D47A1",
+                "border": "#90CAF9"
+            },
+            "translated_text": {
+                "bg": "#E8F5E9",
+                "fg": "#1B5E20",
+                "border": "#A5D6A7"
+            }
+        },
+        "typography": {
+            "font_family": {
+                "primary": "Microsoft YaHei",
+                "secondary": "SimHei",
+                "fallback": "Arial"
+            },
+            "font_size": {
+                "xs": 10,
+                "sm": 11,
+                "md": 12,
+                "lg": 14,
+                "xl": 16,
+                "xxl": 18,
+                "title": 20
+            },
+            "font_weight": {
+                "normal": "normal",
+                "bold": "bold"
+            },
+            "line_height": {
+                "tight": 1.2,
+                "normal": 1.5,
+                "relaxed": 1.8
+            }
+        },
+        "spacing": {
+            "xs": 2,
+            "sm": 4,
+            "md": 8,
+            "lg": 12,
+            "xl": 16,
+            "xxl": 24,
+            "xxxl": 32
+        },
+        "border_radius": {
+            "none": 0,
+            "sm": 2,
+            "md": 4,
+            "lg": 8,
+            "xl": 12,
+            "full": 9999
+        },
+        "shadows": {
+            "none": "none",
+            "sm": "0 1px 2px rgba(0,0,0,0.1)",
+            "md": "0 2px 4px rgba(0,0,0,0.15)",
+            "lg": "0 4px 8px rgba(0,0,0,0.2)",
+            "xl": "0 8px 16px rgba(0,0,0,0.25)"
+        },
+        "opacity": {
+            "disabled": 0.5,
+            "hover": 0.8,
+            "active": 0.9,
+            "overlay": 0.5,
+            "window": 0.9
+        },
+        "transition": {
+            "fast": "0.15s",
+            "normal": "0.3s",
+            "slow": "0.5s"
+        }
+    },
+    
+    "screenshot_overlay": {
+        "description": "截图遮罩窗口样式",
+        "overlay": {
+            "color": "#000000",
+            "opacity": 0.5,
+            "cursor": "crosshair"
+        },
+        "selection": {
+            "border_color": "#2196F3",
+            "border_width": 2,
+            "border_style": "solid",
+            "fill_color": "transparent",
+            "corner_size": 12,
+            "corner_color": "#2196F3",
+            "corner_style": "solid",
+            "dash_pattern": [4, 4],
+            "animation": {
+                "enabled": true,
+                "duration_ms": 100,
+                "type": "border_pulse"
+            }
+        },
+        "size_display": {
+            "position": "inside_top_right",
+            "offset_x": -8,
+            "offset_y": 8,
+            "bg_color": "#2196F3",
+            "text_color": "#FFFFFF",
+            "font_family": "Microsoft YaHei",
+            "font_size": 12,
+            "font_weight": "bold",
+            "padding_x": 8,
+            "padding_y": 4,
+            "border_radius": 4,
+            "format": "{width} x {height}",
+            "min_width": 60
+        },
+        "hint_text": {
+            "enabled": true,
+            "position": "bottom_center",
+            "offset_y": 40,
+            "text": "按住鼠标左键拖动选择区域，ESC取消",
+            "text_color": "#FFFFFF",
+            "bg_color": "rgba(0, 0, 0, 0.7)",
+            "font_family": "Microsoft YaHei",
+            "font_size": 14,
+            "padding_x": 16,
+            "padding_y": 8,
+            "border_radius": 8
+        },
+        "crosshair": {
+            "enabled": true,
+            "color": "#FFFFFF",
+            "width": 1,
+            "opacity": 0.8,
+            "dash_pattern": [4, 4]
+        },
+        "magnifier": {
+            "enabled": true,
+            "size": 100,
+            "zoom": 4,
+            "position": "cursor_offset",
+            "offset_x": 20,
+            "offset_y": 20,
+            "border_color": "#2196F3",
+            "border_width": 2,
+            "crosshair_enabled": true
+        }
+    },
+    
+    "translation_result_window": {
+        "description": "翻译结果窗口样式（截图翻译场景）",
+        "window": {
+            "opacity": 0.95,
+            "bg_color": "transparent",
+            "border_radius": 8,
+            "shadow": "lg",
+            "min_width": 300,
+            "max_width": 500,
+            "min_height": 100,
+            "max_height": 500,
+            "padding": 0
+        },
+        "header": {
+            "enabled": true,
+            "height": 32,
+            "bg_color": "#2196F3",
+            "text_color": "#FFFFFF",
+            "font_family": "Microsoft YaHei",
+            "font_size": 11,
+            "font_weight": "bold",
+            "icon_size": 16,
+            "buttons": {
+                "close": {
+                    "icon": "close",
+                    "size": 14,
+                    "color": "#FFFFFF",
+                    "hover_color": "#FF5252",
+                    "position": "right"
+                }
+            }
+        },
+        "source_area": {
+            "label": {
+                "text": "原文 (OCR识别)",
+                "bg_color": "#E3F2FD",
+                "text_color": "#0D47A1",
+                "font_family": "Microsoft YaHei",
+                "font_size": 10,
+                "font_weight": "bold",
+                "padding_x": 10,
+                "padding_y": 4
+            },
+            "content": {
+                "bg_color": "#E3F2FD",
+                "text_color": "#0D47A1",
+                "font_family": "Microsoft YaHei",
+                "font_size": 12,
+                "font_weight": "normal",
+                "padding_x": 10,
+                "padding_y": 8,
+                "wraplength": 480,
+                "min_height": 40,
+                "editable": true,
+                "border": {
+                    "width": 1,
+                    "color": "#90CAF9",
+                    "radius": 0
+                }
+            }
+        },
+        "translated_area": {
+            "label": {
+                "text": "译文",
+                "bg_color": "#E8F5E9",
+                "text_color": "#1B5E20",
+                "font_family": "Microsoft YaHei",
+                "font_size": 10,
+                "font_weight": "bold",
+                "padding_x": 10,
+                "padding_y": 4
+            },
+            "content": {
+                "bg_color": "#E8F5E9",
+                "text_color": "#1B5E20",
+                "font_family": "Microsoft YaHei",
+                "font_size": 12,
+                "font_weight": "normal",
+                "padding_x": 10,
+                "padding_y": 8,
+                "wraplength": 480,
+                "min_height": 40,
+                "border": {
+                    "width": 1,
+                    "color": "#A5D6A7",
+                    "radius": 0
+                }
+            }
+        },
+        "button_bar": {
+            "enabled": true,
+            "bg_color": "#FAFAFA",
+            "height": 36,
+            "padding_x": 8,
+            "padding_y": 4,
+            "gap": 8,
+            "buttons": {
+                "copy_source": {
+                    "icon": "copy",
+                    "text": "复制原文",
+                    "tooltip": "复制原文到剪贴板",
+                    "size": 24,
+                    "color": "#616161",
+                    "hover_color": "#2196F3",
+                    "active_color": "#1976D2"
+                },
+                "copy_translation": {
+                    "icon": "copy",
+                    "text": "复制译文",
+                    "tooltip": "复制译文到剪贴板",
+                    "size": 24,
+                    "color": "#616161",
+                    "hover_color": "#2196F3",
+                    "active_color": "#1976D2"
+                },
+                "speak_source": {
+                    "icon": "speaker",
+                    "text": "朗读原文",
+                    "tooltip": "朗读原文内容",
+                    "size": 24,
+                    "color": "#616161",
+                    "hover_color": "#2196F3",
+                    "active_color": "#1976D2"
+                },
+                "speak_translation": {
+                    "icon": "speaker",
+                    "text": "朗读译文",
+                    "tooltip": "朗读译文内容",
+                    "size": 24,
+                    "color": "#616161",
+                    "hover_color": "#2196F3",
+                    "active_color": "#1976D2"
+                },
+                "save_screenshot": {
+                    "icon": "save",
+                    "text": "保存截图",
+                    "tooltip": "保存截图到本地",
+                    "size": 24,
+                    "color": "#616161",
+                    "hover_color": "#4CAF50",
+                    "active_color": "#388E3C"
+                },
+                "retranslate": {
+                    "icon": "translate",
+                    "text": "重新翻译",
+                    "tooltip": "重新翻译编辑后的原文",
+                    "size": 24,
+                    "color": "#616161",
+                    "hover_color": "#FF9800",
+                    "active_color": "#F57C00"
+                }
+            }
+        },
+        "status_bar": {
+            "enabled": true,
+            "height": 24,
+            "bg_color": "#F5F5F5",
+            "text_color": "#757575",
+            "font_family": "Microsoft YaHei",
+            "font_size": 10,
+            "padding_x": 10,
+            "show_ocr_engine": true,
+            "show_translator": true,
+            "show_time": true
+        }
+    },
+    
+    "loading_animation": {
+        "description": "加载动画样式",
+        "ocr_loading": {
+            "type": "spinner",
+            "text": "OCR识别中...",
+            "icon": "ocr",
+            "color": "#2196F3",
+            "size": 32,
+            "animation_duration_ms": 1000,
+            "bg_color": "rgba(255, 255, 255, 0.95)",
+            "text_color": "#424242",
+            "font_family": "Microsoft YaHei",
+            "font_size": 12,
+            "padding": 16,
+            "border_radius": 8,
+            "shadow": "md",
+            "progress_bar": {
+                "enabled": true,
+                "height": 4,
+                "color": "#2196F3",
+                "bg_color": "#E0E0E0",
+                "animated": true
+            }
+        },
+        "translation_loading": {
+            "type": "spinner",
+            "text": "翻译中...",
+            "icon": "translate",
+            "color": "#4CAF50",
+            "size": 32,
+            "animation_duration_ms": 800,
+            "bg_color": "rgba(255, 255, 255, 0.95)",
+            "text_color": "#424242",
+            "font_family": "Microsoft YaHei",
+            "font_size": 12,
+            "padding": 16,
+            "border_radius": 8,
+            "shadow": "md",
+            "progress_bar": {
+                "enabled": true,
+                "height": 4,
+                "color": "#4CAF50",
+                "bg_color": "#E0E0E0",
+                "animated": true
+            }
+        },
+        "spinner": {
+            "frames": ["|", "/", "-", "\\"],
+            "interval_ms": 100
+        },
+        "dots": {
+            "frames": [".", "..", "..."],
+            "interval_ms": 500
+        },
+        "pulse": {
+            "scale_min": 0.8,
+            "scale_max": 1.2,
+            "duration_ms": 600
+        }
+    },
+    
+    "mode_switch_toast": {
+        "description": "功能切换提示样式",
+        "container": {
+            "position": "screen_center",
+            "offset_y": -100,
+            "opacity": 0.95,
+            "bg_color": "#323232",
+            "border_radius": 8,
+            "shadow": "lg",
+            "padding_x": 20,
+            "padding_y": 12,
+            "min_width": 200,
+            "max_width": 400
+        },
+        "content": {
+            "icon_size": 24,
+            "text_color": "#FFFFFF",
+            "font_family": "Microsoft YaHei",
+            "font_size": 14,
+            "font_weight": "normal",
+            "icon_text_gap": 12
+        },
+        "animation": {
+            "fade_in_duration_ms": 200,
+            "display_duration_ms": 1500,
+            "fade_out_duration_ms": 200
+        },
+        "messages": {
+            "screenshot_mode": {
+                "icon": "screenshot",
+                "text": "已切换至截图翻译模式",
+                "icon_color": "#2196F3"
+            },
+            "word_mode": {
+                "icon": "translate",
+                "text": "已切换至划词翻译模式",
+                "icon_color": "#4CAF50"
+            },
+            "screenshot_activated": {
+                "icon": "screenshot",
+                "text": "截图翻译已激活，按ESC取消",
+                "icon_color": "#2196F3"
+            }
+        }
+    },
+    
+    "error_toast": {
+        "description": "错误提示样式",
+        "container": {
+            "position": "screen_center",
+            "opacity": 0.95,
+            "bg_color": "#FFFFFF",
+            "border_radius": 8,
+            "shadow": "lg",
+            "padding": 16,
+            "min_width": 280,
+            "max_width": 400,
+            "border_width": 1,
+            "border_color": "#FFCDD2"
+        },
+        "icon_area": {
+            "size": 40,
+            "bg_color": "#FFEBEE",
+            "border_radius": 20
+        },
+        "title": {
+            "text_color": "#C62828",
+            "font_family": "Microsoft YaHei",
+            "font_size": 14,
+            "font_weight": "bold"
+        },
+        "message": {
+            "text_color": "#616161",
+            "font_family": "Microsoft YaHei",
+            "font_size": 12,
+            "font_weight": "normal",
+            "margin_top": 8
+        },
+        "action_button": {
+            "enabled": true,
+            "text": "确定",
+            "bg_color": "#F44336",
+            "text_color": "#FFFFFF",
+            "hover_bg_color": "#D32F2F",
+            "padding_x": 16,
+            "padding_y": 8,
+            "border_radius": 4,
+            "margin_top": 12
+        },
+        "animation": {
+            "fade_in_duration_ms": 200,
+            "display_duration_ms": 3000,
+            "fade_out_duration_ms": 200
+        },
+        "error_types": {
+            "ocr_failed": {
+                "icon": "error",
+                "icon_color": "#F44336",
+                "title": "OCR识别失败",
+                "message": "无法识别图片中的文字，请确保图片清晰且包含文字内容"
+            },
+            "ocr_no_text": {
+                "icon": "warning",
+                "icon_color": "#FF9800",
+                "title": "未检测到文字",
+                "message": "所选区域未检测到文字内容，请重新选择"
+            },
+            "translation_failed": {
+                "icon": "error",
+                "icon_color": "#F44336",
+                "title": "翻译失败",
+                "message": "翻译服务暂时不可用，请稍后重试"
+            },
+            "network_error": {
+                "icon": "error",
+                "icon_color": "#F44336",
+                "title": "网络异常",
+                "message": "网络连接失败，请检查网络设置"
+            },
+            "api_quota_exceeded": {
+                "icon": "warning",
+                "icon_color": "#FF9800",
+                "title": "API配额已用尽",
+                "message": "翻译服务配额已用尽，请稍后重试或更换翻译服务"
+            },
+            "screenshot_failed": {
+                "icon": "error",
+                "icon_color": "#F44336",
+                "title": "截图失败",
+                "message": "截图功能异常，请重试"
+            },
+            "selection_too_small": {
+                "icon": "warning",
+                "icon_color": "#FF9800",
+                "title": "选择区域过小",
+                "message": "选择区域太小，请选择更大的区域（最小20x20像素）"
+            }
+        }
+    },
+    
+    "success_toast": {
+        "description": "成功提示样式",
+        "container": {
+            "position": "screen_top_center",
+            "offset_y": 60,
+            "opacity": 0.95,
+            "bg_color": "#E8F5E9",
+            "border_radius": 8,
+            "shadow": "md",
+            "padding_x": 16,
+            "padding_y": 10,
+            "border_width": 1,
+            "border_color": "#A5D6A7"
+        },
+        "icon": {
+            "name": "success",
+            "size": 20,
+            "color": "#4CAF50"
+        },
+        "text": {
+            "color": "#2E7D32",
+            "font_family": "Microsoft YaHei",
+            "font_size": 13,
+            "font_weight": "normal"
+        },
+        "animation": {
+            "fade_in_duration_ms": 150,
+            "display_duration_ms": 2000,
+            "fade_out_duration_ms": 150
+        },
+        "messages": {
+            "copied": "已复制到剪贴板",
+            "saved": "截图已保存",
+            "ocr_success": "OCR识别成功"
+        }
+    },
+    
+    "icons": {
+        "description": "图标资源配置",
+        "size": {
+            "sm": 16,
+            "md": 24,
+            "lg": 32,
+            "xl": 48
+        },
+        "color": {
+            "default": "#616161",
+            "primary": "#2196F3",
+            "secondary": "#4CAF50",
+            "error": "#F44336",
+            "warning": "#FF9800",
+            "success": "#4CAF50",
+            "disabled": "#BDBDBD"
+        }
+    }
+}

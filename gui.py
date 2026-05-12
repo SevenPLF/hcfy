@@ -169,6 +169,7 @@ class SettingsWindow:
         self.menu_items = [
             ("快捷键设置", "wake_key"),
             ("外观设置", "appearance"),
+            ("截图设置", "screenshot"),
             ("字体设置", "font"),
             ("翻译模型", "translation_model"),
             ("翻译与朗读", "translation_tts"),
@@ -215,6 +216,12 @@ class SettingsWindow:
         separator.pack(fill=tk.X, padx=20, pady=20)
         
         self._show_appearance_settings()
+        
+        # 添加分割线
+        separator = ttk.Separator(self.right_content, orient='horizontal')
+        separator.pack(fill=tk.X, padx=20, pady=20)
+        
+        self._show_screenshot_settings()
         
         # 添加分割线
         separator = ttk.Separator(self.right_content, orient='horizontal')
@@ -477,6 +484,117 @@ class SettingsWindow:
             fg="#666666", bg="white", anchor=tk.W
         )
         tip2.pack(padx=(140, 0), pady=(5, 0))
+        
+        # ========== 截图快捷键设置 ==========
+        screenshot_frame = tk.LabelFrame(
+            content_frame, 
+            text="截图快捷键设置", 
+            font=("Microsoft YaHei", 12),
+            bg="white", 
+            fg="#495057",
+            padx=20,
+            pady=20
+        )
+        screenshot_frame.pack(fill=tk.X, pady=15)
+        
+        tk.Label(
+            screenshot_frame, 
+            text="截图快捷键", 
+            font=("Microsoft YaHei", 11), 
+            bg="white", 
+            fg="#495057",
+            width=15, 
+            anchor=tk.E
+        ).grid(row=0, column=0, pady=10, sticky=tk.E)
+        
+        sc_control_frame = tk.Frame(screenshot_frame, bg="white")
+        sc_control_frame.grid(row=0, column=1, pady=10, padx=(15, 0), sticky=tk.W)
+        
+        current_sc_key = self.temp_settings.get("screenshot_hotkey", "F3")
+        sc_key_var = tk.StringVar(value=current_sc_key)
+        
+        sc_key_display = tk.Label(
+            sc_control_frame, 
+            textvariable=sc_key_var, 
+            width=35, 
+            font=("Microsoft YaHei", 11), 
+            relief="solid", 
+            borderwidth=1, 
+            highlightbackground="#ced4da",
+            bg="#f8f9fa",
+            fg="#495057",
+            anchor=tk.W,
+            padx=10
+        )
+        sc_key_display.pack(side=tk.LEFT, padx=(0, 15))
+        
+        sc_is_listening = [False]
+        sc_pressed_keys = []
+        
+        def start_sc_listening():
+            if not sc_is_listening[0]:
+                sc_is_listening[0] = True
+                sc_pressed_keys.clear()
+                sc_key_var.set("正在监听... 按下您要设置的快捷键组合")
+                sc_status_label.config(text="请按下您要设置的快捷键组合（最多3个按键）", fg="#2196f3")
+                
+                def on_sc_key_press(event):
+                    if not sc_is_listening[0]:
+                        return
+                    key_map = {
+                        "Control_L": "ctrl", "Control_R": "ctrl",
+                        "Shift_L": "shift", "Shift_R": "shift",
+                        "Alt_L": "alt", "Alt_R": "alt",
+                        "space": "space", "Return": "enter", "Escape": "esc"
+                    }
+                    key_name = key_map.get(event.keysym, event.keysym).lower()
+                    if key_name not in sc_pressed_keys:
+                        sc_pressed_keys.append(key_name)
+                    if len(sc_pressed_keys) > 3:
+                        sc_pressed_keys.pop(0)
+                    sc_key_var.set("+".join(sc_pressed_keys))
+                
+                def on_sc_key_release(event):
+                    if not sc_is_listening[0]:
+                        return
+                    sc_is_listening[0] = False
+                    self.window.unbind("<KeyPress>")
+                    self.window.unbind("<KeyRelease>")
+                    if sc_pressed_keys:
+                        new_key = "+".join(sorted(sc_pressed_keys, key=lambda k: {"ctrl": 0, "shift": 1, "alt": 2}.get(k, 3)))
+                        sc_key_var.set(new_key)
+                        self.temp_settings["screenshot_hotkey"] = new_key
+                        sc_status_label.config(text=f"当前快捷键：{new_key} (需重启监听生效)", fg="#666666")
+                    else:
+                        sc_key_var.set(self.temp_settings.get("screenshot_hotkey", "F3"))
+                        sc_status_label.config(text=f"当前快捷键：{self.temp_settings.get('screenshot_hotkey', 'F3')}", fg="#666666")
+                
+                self.window.bind("<KeyPress>", on_sc_key_press)
+                self.window.bind("<KeyRelease>", on_sc_key_release)
+        
+        sc_listen_btn = tk.Button(
+            sc_control_frame, 
+            text="设置快捷键", 
+            command=start_sc_listening,
+            bg="#007bff",
+            fg="white",
+            font=("Microsoft YaHei", 11),
+            relief="flat",
+            padx=15,
+            pady=5,
+            activebackground="#0056b3",
+            cursor="hand2"
+        )
+        sc_listen_btn.pack(side=tk.LEFT, padx=(0, 15))
+        
+        sc_status_label = tk.Label(
+            sc_control_frame, 
+            text=f"当前快捷键：{current_sc_key}", 
+            font=("Microsoft YaHei", 10), 
+            fg="#6c757d", 
+            bg="white"
+        )
+        sc_status_label.pack(side=tk.LEFT, fill=tk.X, expand=True)
     
     def _show_appearance_settings(self):
         """
@@ -703,10 +821,72 @@ class SettingsWindow:
             font=("Microsoft YaHei", 11),
             bg="white",
             fg="#212529",
-            selectcolor="#E3F2FD",
             command=lambda: self._update_temp_setting("show_source", not show_source_var.get())
         )
         show_source_checkbox.pack(anchor=tk.W, padx=10)
+        
+        # 翻译悬浮窗透明度设置
+        trans_opacity_frame = tk.LabelFrame(
+            content_frame, 
+            text="翻译悬浮窗透明度", 
+            font=("Microsoft YaHei", 12),
+            bg="white", 
+            fg="#495057",
+            padx=20,
+            pady=20
+        )
+        trans_opacity_frame.pack(fill=tk.X, pady=15)
+        
+        trans_opacity_var = tk.IntVar(
+            value=self.temp_settings.get("translation_opacity", 85)
+        )
+        
+        opacity_slider_frame = tk.Frame(trans_opacity_frame, bg="white")
+        opacity_slider_frame.pack(fill=tk.X, pady=5)
+        
+        tk.Label(
+            opacity_slider_frame, text="透明度:", 
+            font=("Microsoft YaHei", 11), 
+            bg="white", 
+            fg="#495057",
+            width=12, 
+            anchor=tk.E
+        ).grid(row=0, column=0, pady=5, padx=(0, 15))
+        
+        opacity_scale = tk.Scale(
+            opacity_slider_frame, 
+            from_=30, 
+            to=100, 
+            orient=tk.HORIZONTAL, 
+            variable=trans_opacity_var,
+            font=("Microsoft YaHei", 10),
+            bg="white",
+            length=300,
+            command=lambda v: self._update_temp_setting(
+                "translation_opacity", trans_opacity_var.get()
+            )
+        )
+        opacity_scale.grid(row=0, column=1, pady=5, sticky=tk.W)
+        
+        opacity_value_label = tk.Label(
+            opacity_slider_frame, 
+            text=f"{trans_opacity_var.get()}%", 
+            font=("Microsoft YaHei", 11), 
+            bg="white",
+            fg="#495057",
+            width=8,
+            anchor=tk.CENTER,
+            relief="solid",
+            borderwidth=1,
+            highlightbackground="#ced4da"
+        )
+        opacity_value_label.grid(row=0, column=2, pady=5, padx=(15, 0))
+        
+        def update_opacity_label(*args):
+            opacity_value_label.config(text=f"{trans_opacity_var.get()}%")
+            self._update_temp_setting("translation_opacity", trans_opacity_var.get())
+        
+        trans_opacity_var.trace_add("write", update_opacity_label)
         
         # 实时预览区
         preview_frame = tk.LabelFrame(
@@ -788,6 +968,128 @@ class SettingsWindow:
             self.temp_settings.update({"translated_bg_color": translated_color_var.get()}),
             update_preview_labels()
         ])
+    
+    def _show_screenshot_settings(self):
+        """显示截图设置"""
+        title_frame = tk.Frame(self.right_content, bg="#f8f9fa", height=45)
+        title_frame.pack(fill=tk.X, padx=20, pady=10)
+        title = tk.Label(
+            title_frame, 
+            text="截图设置", 
+            font=("Microsoft YaHei", 14, "bold"), 
+            bg="#f8f9fa", fg="#212529"
+        )
+        title.pack(anchor=tk.W, padx=20, pady=12)
+        
+        content_frame = tk.Frame(
+            self.right_content, bg="white", padx=40, pady=25
+        )
+        content_frame.pack(fill=tk.BOTH, expand=True)
+        self.content_sections["screenshot"] = content_frame
+        
+        # 保存路径设置
+        save_path_frame = tk.LabelFrame(
+            content_frame, 
+            text="贴图保存路径", 
+            font=("Microsoft YaHei", 12),
+            bg="white", 
+            fg="#495057",
+            padx=20,
+            pady=20
+        )
+        save_path_frame.pack(fill=tk.X, pady=15)
+        
+        tk.Label(
+            save_path_frame, 
+            text="保存文件夹:", 
+            font=("Microsoft YaHei", 11), 
+            bg="white", 
+            fg="#495057",
+            width=12, 
+            anchor=tk.E
+        ).grid(row=0, column=0, pady=10, sticky=tk.E)
+        
+        save_path_var = tk.StringVar(
+            value=self.temp_settings.get("sticker_save_dir", "StickerFile")
+        )
+        
+        path_entry = tk.Entry(
+            save_path_frame, 
+            textvariable=save_path_var, 
+            width=40,
+            font=("Microsoft YaHei", 11),
+            bg="#f8f9fa",
+            fg="#495057",
+            relief="solid",
+            borderwidth=1,
+            highlightbackground="#ced4da"
+        )
+        path_entry.grid(row=0, column=1, pady=10, padx=(15, 10), sticky=tk.W)
+        
+        def browse_save_path():
+            from tkinter import filedialog
+            folder = filedialog.askdirectory(
+                title="选择贴图保存文件夹",
+                initialdir=os.path.join(os.path.dirname(os.path.abspath(__file__)), save_path_var.get())
+            )
+            if folder:
+                save_path_var.set(folder)
+                self._update_temp_setting("sticker_save_dir", folder)
+        
+        browse_btn = tk.Button(
+            save_path_frame, 
+            text="浏览...", 
+            command=browse_save_path,
+            bg="#6c757d",
+            fg="white",
+            font=("Microsoft YaHei", 10),
+            relief="flat",
+            padx=12,
+            pady=5,
+            activebackground="#5a6268",
+            cursor="hand2"
+        )
+        browse_btn.grid(row=0, column=2, pady=10)
+        
+        path_entry.bind(
+            "<KeyRelease>", 
+            lambda e: self._update_temp_setting("sticker_save_dir", save_path_var.get())
+        )
+        
+        tip_label = tk.Label(
+            save_path_frame, 
+            text="支持相对路径（如 StickerFile）或绝对路径", 
+            font=("Microsoft YaHei", 9), 
+            fg="#6c757d", 
+            bg="white",
+            anchor=tk.W
+        )
+        tip_label.grid(row=1, column=1, columnspan=2, padx=(15, 0), pady=(0, 5), sticky=tk.W)
+
+        # 截图既复制
+        copy_frame = tk.LabelFrame(
+            content_frame, 
+            text="截图行为", 
+            font=("Microsoft YaHei", 12),
+            bg="white", 
+            fg="#495057",
+            padx=20,
+            pady=20
+        )
+        copy_frame.pack(fill=tk.X, pady=15)
+
+        copy_clipboard_var = tk.BooleanVar(
+            value=self.temp_settings.get("screenshot_copy_to_clipboard", False)
+        )
+        tk.Checkbutton(
+            copy_frame, text="截图既复制到剪贴板", variable=copy_clipboard_var,
+            font=("Microsoft YaHei", 11),
+            bg="white",
+            fg="#495057",
+            command=lambda: self._update_temp_setting(
+                "screenshot_copy_to_clipboard", copy_clipboard_var.get()
+            )
+        ).pack(anchor=tk.W, pady=8)
     
     def _preview_appearance(self, source_bg_color: str, translated_bg_color: str):
         """
@@ -892,7 +1194,6 @@ class SettingsWindow:
             font=("Microsoft YaHei", 11),
             bg="white",
             fg="#495057",
-            selectcolor="#007bff",
             command=lambda: self._preview_font(
                 font_var.get(), bold_var.get()
             )
@@ -1071,7 +1372,6 @@ class SettingsWindow:
             font=("Microsoft YaHei", 11),
             bg="white",
             fg="#495057",
-            selectcolor="#007bff",
             command=lambda: self._update_temp_setting(
                 "copy_source_on_translate", copy_source_var.get()
             )
@@ -1086,7 +1386,6 @@ class SettingsWindow:
             font=("Microsoft YaHei", 11),
             bg="white",
             fg="#495057",
-            selectcolor="#007bff",
             command=lambda: self._update_temp_setting(
                 "copy_target_on_translate", copy_target_var.get()
             )
@@ -1101,7 +1400,6 @@ class SettingsWindow:
             font=("Microsoft YaHei", 11),
             bg="white",
             fg="#495057",
-            selectcolor="#007bff",
             command=lambda: self._update_temp_setting(
                 "read_source_on_translate", read_source_var.get()
             )
@@ -1116,7 +1414,6 @@ class SettingsWindow:
             font=("Microsoft YaHei", 11),
             bg="white",
             fg="#495057",
-            selectcolor="#007bff",
             command=lambda: self._update_temp_setting(
                 "read_target_on_translate", read_target_var.get()
             )
@@ -1203,7 +1500,6 @@ class SettingsWindow:
             font=("Microsoft YaHei", 11),
             bg="white",
             fg="#495057",
-            selectcolor="#007bff",
             command=lambda: self._update_temp_setting(
                 "tts_enabled", tts_enabled_var.get()
             )
@@ -1631,6 +1927,15 @@ class SettingsWindow:
             self.parent.translator.set_tts_volume(tts_volume)
         except Exception as e:
             print(f"应用 TTS 设置失败：{e}")
+        
+        # 应用翻译窗口透明度
+        try:
+            trans_opacity_val = self.temp_settings.get("translation_opacity", 85)
+            trans_opacity_float = max(0.3, min(1.0, trans_opacity_val / 100.0))
+            if hasattr(self.parent, 'window_manager') and self.parent.window_manager:
+                self.parent.window_manager.set_all_translations_opacity(trans_opacity_float)
+        except Exception as e:
+            print(f"应用翻译透明度设置失败：{e}")
         
         # 如果翻译模式改变，更新设置
         new_translate_mode = self.settings_manager.settings.translate_mode

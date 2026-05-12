@@ -9,6 +9,7 @@ import time
 import os
 import sys
 from typing import Optional, Callable
+from PIL import Image
 
 # 导入自定义模块
 from models import (
@@ -20,10 +21,14 @@ from translation import Translator
 from history import HistoryManager
 from gui import SettingsWindow
 from history_gui import HistoryWindow
-from utils import User32, smooth_step, limit_text_length, calculate_distance, has_chinese_char
+from utils import User32, smooth_step, limit_text_length, calculate_distance, has_chinese_char, resource_path
 from tray import TrayIconManager
 from keyboard_listener import KeyboardMouseListener
 from window_manager import WindowManager
+from function_mode import FunctionMode, FunctionModeManager
+from screenshot_manager import ScreenshotManager
+from sticker_window import StickerWindow
+from ocr_service import OCRService
 
 
 class FloatingWindow:
@@ -56,13 +61,16 @@ class FloatingWindow:
         # 初始化翻译器（传入历史管理器）
         self.translator = Translator(self.settings_manager, self.history_manager)
         
+        # 初始化OCR服务
+        self.ocr_service = OCRService(self.settings_manager)
+        
         # 窗口状态
         self.window_state = WindowState()
         self.selection_state = SelectionState()
         
         # 初始化窗口管理器（新架构）
         self.window_manager = WindowManager(
-            cat_icon_path="cat_icon.png",
+            cat_icon_path=resource_path("cat_icon.png"),
             translation_opacity=self.settings_manager.get("opacity", 0.5),
             master=self.root,  # 传递主窗口引用，避免多个 Tk 实例冲突
             settings_manager=self.settings_manager  # 传递设置管理器，用于获取颜色设置
@@ -70,6 +78,18 @@ class FloatingWindow:
         
         # 设置翻译窗口关闭回调
         self.window_manager.on_translation_close = self._on_translation_window_close
+        
+        # 初始化截图管理器
+        self.screenshot_manager = ScreenshotManager(
+            settings_manager=self.settings_manager,
+            on_screenshot_captured=self._on_screenshot_captured
+        )
+        
+        # 获取功能模式管理器实例
+        self.mode_manager = FunctionModeManager()
+        
+        # 注册模式切换回调
+        self.mode_manager.register_mode_change_callback(self._on_mode_changed)
         
         # 当前翻译内容
         self.current_source_text = ""
@@ -279,9 +299,9 @@ class FloatingWindow:
         # 创建图片标签（初始显示）
         self.icon_label = tk.Label(self.root, bg=bg_color)
         try:
-            # 加载猫咪图片
-            if os.path.exists("cat_icon.png"):
-                self.cat_icon = tk.PhotoImage(file="cat_icon.png")
+            icon_png = resource_path("cat_icon.png")
+            if os.path.exists(icon_png):
+                self.cat_icon = tk.PhotoImage(file=icon_png)
                 self.icon_label.config(image=self.cat_icon)
                 # 获取图片实际大小
                 self.icon_width = self.cat_icon.width()
@@ -483,7 +503,8 @@ class FloatingWindow:
     
     def _init_tray_icon(self):
         """初始化系统托盘图标"""
-        icon_path = "cat_tray_icon.png" if os.path.exists("cat_tray_icon.png") else None
+        tray_png = resource_path("cat_tray_icon.png")
+        icon_path = tray_png if os.path.exists(tray_png) else None
         
         self.tray_manager = TrayIconManager(
             title="划词翻译",
@@ -502,10 +523,13 @@ class FloatingWindow:
     def _init_keyboard_listener(self):
         """初始化键盘监听器"""
         wake_key = self.settings_manager.get("wake_key", "F2")
+        screenshot_key = self.settings_manager.get("screenshot_hotkey", "F3")
         
         self.keyboard_listener = KeyboardMouseListener(
             shortcut=wake_key,
+            screenshot_shortcut=screenshot_key,
             on_shortcut_pressed=self._on_shortcut_pressed,
+            on_screenshot_pressed=self._on_screenshot_pressed,
             on_selection_changed=self._on_selection_changed
         )
         
@@ -529,17 +553,202 @@ class FloatingWindow:
     
     def _on_shortcut_pressed(self, hide: bool = True):
         """
-        快捷键按下回调
+        快捷键按下回调（F2 - 划词翻译）
         """
         print(f"快捷键触发！当前状态：cat_visible={self.window_manager.is_cat_visible()}")
-        
-        # 根据当前状态切换显示/隐藏，忽略 hide 参数
+
+        # 如果在截图翻译模式，尝试关闭截图
+        if self.mode_manager.is_screenshot_translation_mode():
+            if self.screenshot_manager.is_active:
+                print("当前为截图翻译模式，取消截图")
+                self.screenshot_manager.stop_screenshot_mode()
+                # 取消截图后，通过after在主线程中执行切换
+                self.root.after(0, lambda: self._toggle_translation_mode())
+                return
+            else:
+                self.mode_manager.reset_to_none()
+
+        self.root.after(0, lambda: self._toggle_translation_mode())
+
+    def _toggle_translation_mode(self):
+        """在主线程中切换翻译模式的显示/隐藏"""
+        try:
+            if self.window_manager.is_cat_visible():
+                print("执行隐藏小猫窗口")
+                self.window_manager.hide_cat()
+                self.mode_manager.reset_to_none()
+            else:
+                print("执行显示小猫窗口")
+                self.window_manager.show_cat()
+                self.mode_manager.switch_to_mode(FunctionMode.WORD_TRANSLATION)
+        except Exception as e:
+            print(f"切换翻译模式失败：{e}")
+    
+    def _on_screenshot_pressed(self):
+        """
+        截图快捷键按下回调（F3）
+        """
+        print("截图快捷键触发！")
+
+        # 如果在划词翻译模式（小猫可见），先关闭小猫
+        if self.mode_manager.is_word_translation_mode():
+            self.mode_manager.reset_to_none()
+
+        # 在主线程中执行截图操作（Tkinter需要在主线程中运行）
+        self.root.after(0, self._start_screenshot_in_main_thread)
+    
+    def _start_screenshot_in_main_thread(self):
+        """
+        在主线程中启动截图模式
+        """
+        # 隐藏小猫窗口
         if self.window_manager.is_cat_visible():
-            print("执行隐藏小猫窗口")
             self.window_manager.hide_cat()
-        else:
-            print("执行显示小猫窗口")
-            self.window_manager.show_cat()
+        
+        # 启动截图模式
+        self.screenshot_manager.start_screenshot_mode()
+    
+    def _on_screenshot_captured(self, screenshot: Image.Image, sx: int = 0, sy: int = 0):
+        """
+        截图完成回调 - 直接创建贴图窗口
+
+        Args:
+            screenshot: 截图图像对象
+            sx: 截图起始屏幕X坐标
+            sy: 截图起始屏幕Y坐标
+        """
+        print(f"截图已捕获：{screenshot.size}，位置：({sx}, {sy})")
+
+        save_dir = self.settings_manager.get("sticker_save_dir", "StickerFile")
+
+        # 截图既复制到剪贴板
+        if self.settings_manager.get("screenshot_copy_to_clipboard", False):
+            self._copy_image_to_clipboard(screenshot)
+
+        def show_sticker():
+            sticker = StickerWindow(screenshot, screen_x=sx, screen_y=sy,
+                                    master=self.root, save_dir=save_dir)
+            sticker.show()
+
+        self.root.after(0, show_sticker)
+
+    def _copy_image_to_clipboard(self, image: Image.Image):
+        try:
+            import io
+            output = io.BytesIO()
+            image.convert("RGB").save(output, format='BMP')
+            bmp_data = output.getvalue()
+            dib_data = bmp_data[14:]
+
+            user32 = ctypes.windll.user32
+            kernel32 = ctypes.windll.kernel32
+
+            kernel32.GlobalAlloc.restype = ctypes.c_void_p
+            kernel32.GlobalLock.restype = ctypes.c_void_p
+            kernel32.GlobalLock.argtypes = [ctypes.c_void_p]
+            kernel32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+            kernel32.GlobalFree.argtypes = [ctypes.c_void_p]
+            user32.SetClipboardData.argtypes = [ctypes.c_uint32, ctypes.c_void_p]
+            user32.SetClipboardData.restype = ctypes.c_void_p
+
+            if not user32.OpenClipboard(None):
+                print("截图复制失败：OpenClipboard 返回 False")
+                return
+
+            try:
+                user32.EmptyClipboard()
+                GMEM_MOVEABLE = 0x0002
+                h_mem = kernel32.GlobalAlloc(GMEM_MOVEABLE, len(dib_data))
+                if not h_mem:
+                    print("截图复制失败：GlobalAlloc 返回 NULL")
+                    return
+
+                p_mem = kernel32.GlobalLock(h_mem)
+                if not p_mem:
+                    kernel32.GlobalFree(h_mem)
+                    print("截图复制失败：GlobalLock 返回 NULL")
+                    return
+
+                try:
+                    ctypes.memmove(p_mem, dib_data, len(dib_data))
+                finally:
+                    kernel32.GlobalUnlock(h_mem)
+
+                result = user32.SetClipboardData(8, h_mem)
+                if not result:
+                    print("截图复制失败：SetClipboardData 返回 NULL")
+            finally:
+                user32.CloseClipboard()
+
+            print("截图已复制到剪贴板")
+        except Exception as e:
+            print(f"截图复制到剪贴板失败：{e}")
+    
+    
+    def _save_screenshot(self, image: Image.Image):
+        """
+        保存截图到文件
+        """
+        image.save("screenshot_result.png")
+        print("截图已保存为 screenshot_result.png")
+        self.window_manager.show_message("截图已保存", duration=2)
+    
+    def _translate_screenshot_text(self, ocr_text: str, screenshot: Image.Image):
+        """
+        翻译截图识别的文字
+        
+        Args:
+            ocr_text: OCR识别的文字
+            screenshot: 截图图像对象
+        """
+        # 显示旋转箭头
+        self.window_manager.start_spinner()
+        
+        def on_translation_result(result: TranslationResult):
+            # 停止旋转箭头
+            self.window_manager.stop_spinner()
+            
+            if result.success:
+                # 获取鼠标位置
+                mouse_x, mouse_y = User32.get_cursor_pos()
+                
+                # 显示翻译结果
+                self.window_manager.show_translation(
+                    source_text=ocr_text,
+                    translated_text=result.text,
+                    x=mouse_x,
+                    y=mouse_y
+                )
+            else:
+                # 显示错误信息
+                self.window_manager.show_message(
+                    f"翻译失败：{result.error}", duration=3
+                )
+        
+        # 执行翻译
+        self.translator.translate(ocr_text, on_translation_result)
+    
+    def _on_mode_changed(self, old_mode: FunctionMode, new_mode: FunctionMode):
+        """
+        功能模式切换回调
+        
+        Args:
+            old_mode: 旧模式
+            new_mode: 新模式
+        """
+        print(f"功能模式切换：{old_mode.value} -> {new_mode.value}")
+        
+        # 根据新模式执行相应操作
+        if new_mode == FunctionMode.NONE:
+            # 无功能模式，隐藏所有窗口
+            pass
+        elif new_mode == FunctionMode.WORD_TRANSLATION:
+            # 划词翻译模式，显示小猫窗口
+            pass
+        elif new_mode == FunctionMode.SCREENSHOT_TRANSLATION:
+            # 截图翻译模式，隐藏小猫窗口
+            if self.window_manager.is_cat_visible():
+                self.window_manager.hide_cat()
     
     def _on_selection_changed(self, text: str):
         """
@@ -994,7 +1203,9 @@ class FloatingWindow:
         """
         # 更新快捷键
         wake_key = self.settings_manager.get("wake_key", "F2")
+        screenshot_key = self.settings_manager.get("screenshot_hotkey", "F3")
         self.keyboard_listener.set_shortcut(wake_key)
+        self.keyboard_listener.set_screenshot_shortcut(screenshot_key)
         # 只更新快捷键，不重启监听器，因为我们使用的是动态热键监听
     
     def update_shortcut(self, new_shortcut: str):
